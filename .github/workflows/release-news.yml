@@ -1,0 +1,56 @@
+name: Announce OpenSCAD releases
+
+# Adds an entry to news.html for each new release of openscad/openscad, and
+# points the "News Article:" ticker item in index.html at the newest one.
+# Runs daily; can also be started by hand, or from the openscad repository with
+#   gh api repos/openscad/openscad.github.com/dispatches -f event_type=openscad-release
+# (which needs a token with access to this repository).
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  repository_dispatch:
+    types: [openscad-release]
+  workflow_dispatch:
+    inputs:
+      max_age_days:
+        description: 'Announce releases published within this many days'
+        required: false
+        default: '30'
+
+concurrency:
+  group: release-news
+  cancel-in-progress: false
+
+jobs:
+  release-news:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add news entries for new releases
+        id: news
+        run: |
+          added=$(python3 .github/scripts/release_news.py)
+          echo "$added"
+          {
+            echo 'added<<EOF'
+            echo "$added"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAX_AGE_DAYS: ${{ inputs.max_age_days || '30' }}
+
+      - name: Commit and push
+        if: steps.news.outputs.added != ''
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add news.html index.html
+          git commit -m "News: announce $(echo "$ADDED" | paste -sd ' ' -)"
+          git push
+        env:
+          ADDED: ${{ steps.news.outputs.added }}
