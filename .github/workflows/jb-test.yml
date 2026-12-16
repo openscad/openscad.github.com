@@ -1,0 +1,13 @@
+name: JB scheduled run test
+
+on:
+  schedule:
+    - cron: '5/10 * * * *'
+jobs:
+  jbtest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: say hello
+        id: say-hello
+        run: |
+          echo "Hello world!" >> $GITHUB_OUTPUT
