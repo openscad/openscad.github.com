@@ -12,4 +12,4 @@ jobs:
       - name: say hello
         id: say-hello
         run: |
-          echo "Hello world!" >> $GITHUB_OUTPUT
+          echo "Hello world!"
